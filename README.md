@@ -3,29 +3,117 @@
 *A DSA 210 (Introduction to Data Science) project — Sabancı University, Fall 2026*
 
 ## The Question
-Recommendation algorithms on YouTube, Instagram and TikTok constantly build a model of who I am.
-This project asks: **do these algorithms pick up on my new interests before I actively look for them — or do they just follow what I search?**
+Recommendation algorithms on YouTube, Instagram and TikTok constantly decide what I see next.
+This project uses my own exported data to ask:
+
+1. **Who chooses what I watch — me or the algorithm?**
+2. **Do I hand more control to the algorithm during exam seasons?**
+3. **What kinds of "usage days" do I have, and do exams change them?**
 
 ## Motivation
-As someone interested in digital marketing, I want to understand how platforms profile users from the inside — using my own data as the case study.
+I am interested in digital marketing, and I wanted to understand how platforms shape attention from the inside — using myself as the case study.
+
+## Key Findings
+| | Finding |
+|---|---|
+| 🎯 YouTube | **58%** of my watches are Shorts-like, algorithm-fed scrolling |
+| 📚 YouTube × exams | In exam seasons I watch **2× more videos per day** (7.7 vs. 3.8, p < 0.001) and the algorithm-fed share rises from **29% → 42%** (p < 0.001) |
+| 🔁 TikTok | **83 videos** served for every search I make; I like only **5.5%** of what I watch |
+| 📚 TikTok × exams | Daily watching does **not** change (455 vs. 443, p = 0.36), but I **search 2× more** (8.7 vs. 3.9, p < 0.001) |
+| 🔍 TikTok searches | In Nov–Dec, searches shift toward **TV/film** and **fashion & shopping** (χ² p = 0.003) |
+| 🤖 K-Means | Three day types: *Light day*, *Binge & search day*, *Night scroller*. In exam season light days drop **45% → 25%** (χ² p = 0.028) |
+| ❤️ Instagram × exams | I like **18% fewer** posts in exam season (0.94 vs. 1.15/day), but this is not significant (p = 0.051) |
+
+![Exam-season effect across platforms](figures/cross_platform_exam_effect.png)
+
+**In one sentence:** during exam seasons I don't necessarily spend more time on every platform, but my usage becomes more algorithm-driven and more extreme — more passive scrolling and late-night binges, and (if anything) less active engagement.
 
 ## Data
 All data is my own, exported directly from each platform:
 
-| Source | How it was obtained | What it contains |
+| Source | How it was obtained | Period used | What it contains |
+|---|---|---|---|
+| YouTube | Google Takeout | Sep 2025 – Dec 2026 | 3,708 watch events (title, channel, timestamp) |
+| TikTok | Settings → Download your data (JSON) | Jul – Dec 2026 | 82,200 watch events, 992 searches, 4,558 likes |
+| Instagram | Accounts Center → Download your information (JSON) | Jan – Dec 2026 | 384 likes (timestamps), ad categories Instagram assigns to me |
+| Academic calendar | My own Sabancı course schedule | 2025–2026 | Exam-season dates (week 6 of each semester → end of finals) |
+
+**Privacy:** raw exports contain sensitive personal information (messages, e-mail, IP addresses, full histories) and are **not** uploaded to this repository (see `.gitignore`). Notebooks only print aggregated results.
+
+## Methods
+| Step | Technique | Notebook |
 |---|---|---|
-| YouTube | Google Takeout (JSON) | Watch & search history |
-| Instagram | Accounts Center → Download your information (JSON) | Ads, inferred interests, activity |
-| TikTok | Settings → Download your data (JSON) | Watch history, searches, likes, ad interests |
+| Parsing & cleaning | HTML / JSON parsing, `pandas` | 01, 02 |
+| EDA | Monthly trends, top channels, time series (7-day rolling mean) | 01, 02 |
+| "Who chooses?" proxy | Watch followed by another within **90 s** → Shorts-like / algorithm feed | 01 |
+| Hypothesis testing | Welch's one-sided **t-test**, **chi-square** test of independence | 01, 02 |
+| Text classification | Keyword-based topic categories for search terms | 02 |
+| Machine learning | **K-Means** clustering of days (standardized features, silhouette score for k) | 02 |
+| Cross-platform comparison | Two-sided t-test on Instagram likes, % change summary | 03 |
 
-**Privacy:** Raw exports contain sensitive personal information and are **not** uploaded to this repository (see `.gitignore`). Only anonymized, aggregated data is shared in `data/processed/`.
+## Results
 
-## Planned Analysis
-1. **Exploratory Data Analysis:** viewing patterns over time and across platforms
-2. **Hypothesis Testing:** does searching for a topic significantly increase related recommendations/ads afterwards?
-3. **Lead–lag analysis (time series):** for each new interest, who moves first — me or the algorithm?
-4. **Machine Learning:** clustering my real interests vs. the interests platforms assign me; classifying watches as self-chosen vs. recommended
-5. **Causal reasoning:** treating searches as "interventions" on the algorithm
+### 1. YouTube: who chooses what I watch?
+![Who chooses](figures/youtube_who_chooses.png)
 
-## Status
-Data requested from all three platforms — analysis in progress.
+### 2. YouTube: exam seasons
+![YouTube exam season](figures/youtube_exam_season.png)
+
+During exam seasons I watch about twice as many YouTube videos per day, and a larger share of them comes from the algorithm-fed feed. Both differences are statistically significant (p < 0.001). This matches my own experience: while studying on my laptop I can't use my phone, so YouTube Shorts becomes my "break".
+
+### 3. TikTok: watching vs. searching
+![TikTok watch vs search](figures/tiktok_watch_vs_search.png)
+
+TikTok watching stays at a constant, very high level (~450 videos/day) regardless of exams — H0 cannot be rejected (p = 0.36). Searching, however, more than doubles in Nov–Dec.
+
+### 4. TikTok: what do I search for?
+![TikTok search topics](figures/tiktok_search_topics.png)
+
+The increase in searches is driven by **TV/film** and **fashion & shopping** topics, not by study-related content. Nov–Dec also contains Black Friday and TV-series finales, so this is likely a seasonal effect rather than an exam effect.
+
+### 5. Machine learning: what kinds of TikTok days do I have?
+![TikTok day types](figures/tiktok_day_types.png)
+
+| Day type | Videos/day | Searches/day | Night share | Days |
+|---|---|---|---|---|
+| Binge & search day | 644 | 9.7 | 13% | 58 |
+| Light day | 349 | 3.4 | 7% | 70 |
+| Night scroller | 369 | 3.3 | 34% | 52 |
+
+The average number of videos does not change in exam season, but the **structure** of my days does: calm days become rare and binge / late-night days become more common (χ² p = 0.028).
+
+### 6. Instagram: active engagement in exam season
+Unlike passive scrolling, liking a post is an active choice. In exam seasons I like fewer Instagram posts per day (0.94 vs. 1.15, −18%), but the difference is just above the significance threshold (two-sided p = 0.051), so it is only a weak trend.
+
+### 7. How the algorithm labels me (Instagram)
+Instagram's export lists the categories advertisers can use to reach me. One of them is **"Engaged shoppers"** — which is consistent with how often my TikTok searches are about fashion, beauty and shopping.
+
+### 8. All platforms together
+See the summary chart at the top. Red bars are statistically significant (p < 0.05). The pattern across platforms: **passive, algorithm-fed consumption increases** (YouTube Shorts) or stays high (TikTok), searching rises on TikTok, while active engagement on Instagram tends to drop.
+
+## Limitations
+- **Proxy measure:** the 90-second rule estimates algorithm-fed watching; it is not an exact label.
+- **Association, not causation:** "normal" periods include summer and an internship, and Nov–Dec overlaps with Black Friday and TV finales.
+- **Limited history:** YouTube search history was not recorded; TikTok covers only 6 months (one exam season); Instagram only keeps about one week of ad/view history, so only likes are analysed.
+- **Cross-platform summary:** the comparison chart reuses results computed in notebooks 01 and 02.
+- **Text classification:** about two thirds of TikTok searches fall into "Other".
+- **Clustering:** clusters are only moderately separated (silhouette ≈ 0.22).
+
+## Repository Structure
+```
+├── README.md
+├── figures/              # charts used in this README
+├── notebooks/
+│   ├── 01_youtube_eda.ipynb        # YouTube: parsing, EDA, "who chooses?", exam-season t-tests
+│   ├── 02_tiktok_analysis.ipynb    # TikTok: t-tests, search topics, K-Means clustering
+│   └── 03_instagram_and_comparison.ipynb  # Instagram likes t-test, cross-platform summary
+└── data/processed/       # (aggregated data only, no raw exports)
+```
+
+## How to Reproduce
+1. Export your own data (Google Takeout → YouTube history; TikTok → Download your data, JSON; Instagram → Download your information, JSON).
+2. Open the notebooks in Google Colab and upload the exported file when prompted.
+3. Run all cells.
+
+## AI Assistance
+I used an AI assistant (Claude) as a tutor during this project: to plan the analysis, explain methods, and help write and debug code. All data is my own, and I ran every notebook and interpreted the results myself.
