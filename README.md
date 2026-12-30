@@ -9,6 +9,7 @@ This project uses my own exported data to ask:
 1. **Who chooses what I watch — me or the algorithm?**
 2. **Do I hand more control to the algorithm during exam seasons?**
 3. **What kinds of "usage days" do I have, and do exams change them?**
+4. **Can a model detect that I am in exam season from my usage alone — before I would say so myself?**
 
 ## Motivation
 I am interested in digital marketing, and I wanted to understand how platforms shape attention from the inside — using myself as the case study.
@@ -23,10 +24,13 @@ I am interested in digital marketing, and I wanted to understand how platforms s
 | 🔍 TikTok searches | In Nov–Dec, searches shift toward **TV/film** and **fashion & shopping** (χ² p = 0.003) |
 | 🤖 K-Means | Three day types: *Light day*, *Binge & search day*, *Night scroller*. In exam season light days drop **45% → 25%** (χ² p = 0.028) |
 | ❤️ Instagram × exams | I like **18% fewer** posts in exam season (0.94 vs. 1.15/day), but this is not significant (p = 0.051) |
+| 🔮 Prediction | A Random Forest trained on my past semesters detects exam season in an **unseen semester** with **78% accuracy** (baseline 69%, ROC-AUC 0.80) and raises the alarm on **29 Oct 2026 — 4 days before** exams started |
 
 ![Exam-season effect across platforms](figures/cross_platform_exam_effect.png)
 
 **In one sentence:** during exam seasons I don't necessarily spend more time on every platform, but my usage becomes more algorithm-driven and more extreme — more passive scrolling and late-night binges, and (if anything) less active engagement.
+
+**So, does the algorithm know me before I do?** Partly, yes: my behaviour changes so consistently that even a simple model trained on my own past data recognises my exam seasons without being told — and slightly before they officially start. The platforms themselves have far richer data than this.
 
 ## Data
 All data is my own, exported directly from each platform:
@@ -34,7 +38,7 @@ All data is my own, exported directly from each platform:
 | Source | How it was obtained | Period used | What it contains |
 |---|---|---|---|
 | YouTube | Google Takeout | Sep 2025 – Dec 2026 | 3,708 watch events (title, channel, timestamp) |
-| TikTok | Settings → Download your data (JSON) | Jul – Dec 2026 | 82,200 watch events, 992 searches, 4,558 likes |
+| TikTok | Settings → Download your data (JSON) | Jul – Dec 2026 (ad clicks: Sep 2025 – Dec 2026) | 82,200 watch events, 992 searches, 4,558 likes, 315 ad clicks |
 | Instagram | Accounts Center → Download your information (JSON) | Jan – Dec 2026 | 384 likes (timestamps), ad categories Instagram assigns to me |
 | Academic calendar | My own Sabancı course schedule | 2025–2026 | Exam-season dates (week 6 of each semester → end of finals) |
 
@@ -50,6 +54,7 @@ All data is my own, exported directly from each platform:
 | Text classification | Keyword-based topic categories for search terms | 02 |
 | Machine learning | **K-Means** clustering of days (standardized features, silhouette score for k) | 02 |
 | Cross-platform comparison | Two-sided t-test on Instagram likes, % change summary | 03 |
+| Supervised learning | **Logistic Regression** and **Random Forest** predicting exam vs. normal day; trained on Sep 2025 – Jun 2026, tested on the unseen Jul – Dec 2026 semester; accuracy, balanced accuracy, ROC-AUC vs. a majority baseline | 04 |
 
 ## Results
 
@@ -91,6 +96,19 @@ Instagram's export lists the categories advertisers can use to reach me. One of 
 ### 8. All platforms together
 See the summary chart at the top. Red bars are statistically significant (p < 0.05). The pattern across platforms: **passive, algorithm-fed consumption increases** (YouTube Shorts) or stays high (TikTok), searching rises on TikTok, while active engagement on Instagram tends to drop.
 
+### 9. Can my data detect my exam seasons? (the title question)
+![Exam detection](figures/exam_detection.png)
+
+I trained two models on daily features — YouTube watches, Shorts-like watches, late-night watches, TikTok ad clicks, weekend flag and 7-day averages — using **Sep 2025 – Jun 2026** (four exam periods). They were then tested on **Jul – Dec 2026**, a semester they had never seen and were never told the dates of.
+
+| Model | Accuracy | Balanced accuracy | ROC-AUC |
+|---|---|---|---|
+| Baseline (always "normal day") | 0.69 | 0.50 | – |
+| Logistic Regression | 0.76 | 0.61 | 0.82 |
+| **Random Forest** | **0.78** | **0.74** | **0.80** |
+
+The Random Forest's exam probability crosses 50% on **29 October 2026**, four days before the exam season began on 2 November, and stays mostly above 50% until mid-December. The strongest signals are my **7-day average of Shorts-like YouTube watches**, my **7-day average of YouTube watches**, and **TikTok ad clicks**. Logistic Regression ranks days well but is too cautious (it catches only 13 of 57 exam days).
+
 ## Limitations
 - **Proxy measure:** the 90-second rule estimates algorithm-fed watching; it is not an exact label.
 - **Association, not causation:** "normal" periods include summer and an internship, and Nov–Dec overlaps with Black Friday and TV finales.
@@ -98,6 +116,7 @@ See the summary chart at the top. Red bars are statistically significant (p < 0.
 - **Cross-platform summary:** the comparison chart reuses results computed in notebooks 01 and 02.
 - **Text classification:** about two thirds of TikTok searches fall into "Other".
 - **Clustering:** clusters are only moderately separated (silhouette ≈ 0.22).
+- **Prediction:** the model also raises false alarms (mid-July and mid-September 2026), the sample is small (456 days, 5 exam periods), and exam dates are approximate. It shows that the signal exists in my data, not that the platforms actually use it.
 
 ## Repository Structure
 ```
@@ -106,7 +125,8 @@ See the summary chart at the top. Red bars are statistically significant (p < 0.
 ├── notebooks/
 │   ├── 01_youtube_eda.ipynb        # YouTube: parsing, EDA, "who chooses?", exam-season t-tests
 │   ├── 02_tiktok_analysis.ipynb    # TikTok: t-tests, search topics, K-Means clustering
-│   └── 03_instagram_and_comparison.ipynb  # Instagram likes t-test, cross-platform summary
+│   ├── 03_instagram_and_comparison.ipynb  # Instagram likes t-test, cross-platform summary
+│   └── 04_can_my_data_detect_exams.ipynb  # supervised ML: detecting exam seasons in an unseen semester
 └── data/processed/       # (aggregated data only, no raw exports)
 ```
 
