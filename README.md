@@ -136,4 +136,8 @@ The Random Forest's exam probability crosses 50% on **29 October 2026**, four da
 3. Run all cells.
 
 ## AI Assistance
-I used an AI assistant (Claude) as a tutor during this project: to plan the analysis, explain methods, and help write and debug code. All data is my own, and I ran every notebook and interpreted the results myself.
+The project brief notes that everyone now has a "magic wand". I used one, and I want to be transparent about how:
+
+- **My part:** the project idea and title question, requesting and exporting all of my YouTube, TikTok and Instagram data, defining my exam seasons from my own academic calendar, running every notebook in Google Colab, checking the outputs against my own experience, and deciding what personal information stays out of the repository.
+- **AI assistant (Claude):** suggested analysis methods (including the prediction model in notebook 04), wrote and debugged most of the Python code with me step by step, helped draft the README text and charts, and reviewed the results for statistical and privacy issues.
+- Every number in this README comes from the notebooks in this repository and can be reproduced from my own data exports.
